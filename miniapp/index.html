@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Status Mini App</title>
+  <!-- light theme -->
+  <!-- <style>
+    body {
+      font-family: "Segoe UI", Tahoma, sans-serif;
+      background: linear-gradient(180deg, #f0f9ff 0%, #cbebff 100%);
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 20px;
+    }
+    .container {
+      background: white;
+      padding: 20px;
+      border-radius: 15px;
+      max-width: 400px;
+      width: 100%;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+      text-align: center;
+    }
+    h2 {
+      margin-bottom: 15px;
+      font-size: 1.5em;
+      color: #222;
+    }
+    input, button {
+      width: 100%;
+      padding: 12px;
+      margin-top: 10px;
+      border-radius: 8px;
+      font-size: 16px;
+    }
+    input {
+      border: 1px solid #ccc;
+    }
+    button {
+      color: white;
+      border: none;
+      font-weight: bold;
+      cursor: pointer;
+      transition: background 0.3s ease;
+    }
+    #postBtn { background-color: #4CAF50; }
+    #myStatusBtn { background-color: #2196F3; }
+    #latestBtn { background-color: #FF9800; }
+    button:hover {
+      opacity: 0.9;
+    }
+    .success {
+      color: green;
+      margin-top: 10px;
+    }
+    .error {
+      color: red;
+      margin-top: 10px;
+    }
+    .status-card {
+      background: #f9f9f9;
+      border: 1px solid #eee;
+      padding: 10px;
+      border-radius: 8px;
+      text-align: left;
+      margin-top: 10px;
+    }
+    .status-card span {
+      font-weight: bold;
+    }
+    .section-title {
+      margin-top: 20px;
+      font-weight: bold;
+      font-size: 1.1em;
+      color: #444;
+    }
+    .fade-in {
+  animation: fadeIn 0.5s ease-in-out;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+  </style> -->
+<!--dark theme-->
+<style>
+    body {
+  font-family: "Segoe UI", Tahoma, sans-serif;
+  background: #1e1e1e;
+  color: #f5f5f5;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 20px;
+}
+
+.container {
+  background: #2a2a2a;
+  padding: 20px;
+  border-radius: 15px;
+  max-width: 400px;
+  width: 100%;
+  box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+  text-align: center;
+}
+
+h2 {
+  margin-bottom: 15px;
+  font-size: 1.5em;
+  color: #ffffff;
+}
+
+input, button {
+  width: 100%;
+  padding: 12px;
+  margin-top: 10px;
+  border-radius: 8px;
+  font-size: 16px;
+}
+
+input {
+  border: 1px solid #555;
+  background: #1a1a1a;
+  color: #f5f5f5;
+}
+
+button {
+  border: none;
+  font-weight: bold;
+  cursor: pointer;
+  transition: background 0.3s ease;
+}
+
+#postBtn { background-color: #4CAF50; color: white; }
+#myStatusBtn { background-color: #2196F3; color: white; }
+#latestBtn { background-color: #FF9800; color: white; }
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.success {
+  color: #4CAF50;
+  margin-top: 10px;
+}
+
+.error {
+  color: #f44336;
+  margin-top: 10px;
+}
+
+.status-card {
+  background: #1f1f1f;
+  border: 1px solid #333;
+  padding: 10px;
+  border-radius: 8px;
+  text-align: left;
+  margin-top: 10px;
+  color: #ddd;
+}
+
+.status-card span {
+  font-weight: bold;
+  color: #fff;
+}
+
+.section-title {
+  margin-top: 20px;
+  font-weight: bold;
+  font-size: 1.1em;
+  color: #aaa;
+}
+
+.fade-in {
+  animation: fadeIn 0.2s ease-in-out;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+</style>
+<link rel="icon" type="image/x-icon" href="/favicon.ico">
+</head>
+<body>
+    
+  <div class="container">
+    <h2>👋 Hi, <span id="userName"></span></h2>
+    <input type="text" id="statusInput" placeholder="💬 What's on your mind today?" />
+    <button id="postBtn">🚀 Post Status</button>
+    <button id="myStatusBtn">📜 My Statuses</button>
+    <button id="latestBtn">🌍 Latest Statuses</button>
+    <div id="message"></div>
+    <div id="statusList"></div>
+  </div>
+
+<script>
+  const params = new URLSearchParams(window.location.search);
+  const initData = params.get("initData");
+  let user;
+
+  if (!initData) {
+    document.getElementById("message").innerHTML = '<div class="error">❌ No user data received.</div>';
+  } else {
+    try {
+      user = JSON.parse(decodeURIComponent(initData));
+    } catch (e) {
+      document.getElementById("message").innerHTML = '<div class="error">❌ Failed to parse user data.</div>';
+    }
+  }
+
+  if (user) {
+    document.getElementById("userName").textContent = user.first_name || "Guest";
+  }
+
+  let latestInterval; // store the auto-refresh timer
+
+  // Start auto-refresh for latest
+  function startLatestAutoRefresh() {
+    clearInterval(latestInterval);
+    latestInterval = setInterval(loadLatestStatuses, 10000);
+  }
+
+  // Stop auto-refresh (when in My Statuses)
+  function stopLatestAutoRefresh() {
+    clearInterval(latestInterval);
+  }
+
+  async function postStatus() {
+    const statusInput = document.getElementById("statusInput");
+    const postBtn = document.getElementById("postBtn");
+    const messageEl = document.getElementById("message");
+
+    const status = statusInput.value.trim();
+    if (!status) {
+      messageEl.innerHTML = '<div class="error">⚠️ Status cannot be empty!</div>';
+      return;
+    }
+
+    // Disable button while posting
+    postBtn.disabled = true;
+    postBtn.textContent = "⏳ Posting...";
+
+    try {
+      const res = await fetch("/status", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          userId: user.id,
+          name: user.first_name,
+          status: status
+        })
+      });
+
+      const data = await res.json();
+
+      if (res.ok) {
+        messageEl.innerHTML = '<div class="success">✅ Status posted!</div>';
+        statusInput.value = "";
+        loadLatestStatuses(); // Refresh public feed instantly
+      } else {
+        messageEl.innerHTML = `<div class="error">❌ ${data.message || 'Error posting status'}</div>`;
+      }
+    } catch (err) {
+      messageEl.innerHTML = `<div class="error">❌ ${err.message}</div>`;
+    } finally {
+      setTimeout(() => {
+        postBtn.disabled = false;
+        postBtn.textContent = "🚀 Post Status";
+      }, 1500);
+    }
+  }
+
+  async function loadMyStatuses() {
+    stopLatestAutoRefresh(); // pause auto-refresh
+    const listEl = document.getElementById("statusList");
+    listEl.innerHTML = "⏳ Loading your statuses...";
+
+    try {
+      const res = await fetch(`/mystatus/${user.id}`);
+      const data = await res.json();
+
+      if (data.length === 0) {
+        listEl.innerHTML = "📭 No statuses yet.";
+        return;
+      }
+
+      listEl.innerHTML = `<div class="section-title">📜 My Statuses</div>` +
+        data.map(s => `
+          <div class="status-card fade-in">
+            <span>${s.name}</span> 🕒 ${new Date(s.timestamp).toLocaleString()}<br>
+            ${s.status}
+          </div>
+        `).join("");
+    } catch (err) {
+      listEl.innerHTML = `<div class="error">❌ ${err.message}</div>`;
+    }
+  }
+
+  let previousStatusKeys = []; // Stores last posts' identifiers
+  
+  async function loadLatestStatuses() {
+    const listEl = document.getElementById("statusList");
+    try {
+      const res = await fetch(`/latest`);
+      const data = await res.json();
+  
+      if (!Array.isArray(data) || data.length === 0) {
+        listEl.innerHTML = "📭 No statuses posted yet.";
+        previousStatusKeys = [];
+        return;
+      }
+  
+      // Unique identifier for each status (timestamp + user)
+      const currentKeys = data.map(s => `${s.userId}-${s.timestamp}`);
+  
+      // Build HTML with animation only for new statuses
+      const newHtml = `<div class="section-title">🌍 Latest Public Statuses</div>` +
+        data.map(s => {
+          const key = `${s.userId}-${s.timestamp}`;
+          const isNew = !previousStatusKeys.includes(key);
+          return `
+            <div class="status-card ${isNew ? 'fade-in' : ''}">
+              <span>${s.name}</span> 🕒 ${new Date(s.timestamp).toLocaleString()}<br>
+              ${s.status}
+            </div>
+          `;
+        }).join("");
+  
+      listEl.innerHTML = newHtml;
+  
+      // Save current list for next comparison
+      previousStatusKeys = currentKeys;
+  
+    } catch (err) {
+      listEl.innerHTML = `<div class="error">❌ ${err.message}</div>`;
+    }
+  }
+
+  // Event listeners
+  document.getElementById("postBtn").addEventListener("click", postStatus);
+  document.getElementById("myStatusBtn").addEventListener("click", loadMyStatuses);
+  document.getElementById("latestBtn").addEventListener("click", () => {
+    loadLatestStatuses();
+    startLatestAutoRefresh(); // resume auto-refresh
+  });
+
+  // Initial load
+  window.addEventListener("load", () => {
+    loadLatestStatuses();
+    startLatestAutoRefresh();
+  });
+</script>
+
+</body>
+</html>
